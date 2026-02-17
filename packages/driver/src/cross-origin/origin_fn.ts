@@ -6,6 +6,11 @@ import { syncConfigToCurrentOrigin, syncEnvToCurrentOrigin, syncExposeToCurrentO
 import type { Runnable, Test } from 'mocha'
 import { LogUtils } from '../cypress/log'
 
+interface RunOriginFnState extends Cypress.ObjectLike {
+  originLogGroupLevel?: number
+  originLogGroupId?: string
+}
+
 interface RunOriginFnOptions {
   config: Cypress.Config
   args: any
@@ -14,7 +19,7 @@ interface RunOriginFnOptions {
   file?: string
   fn: string
   skipConfigValidation: boolean
-  state: {}
+  state: RunOriginFnState
   logCounter: number
 }
 
@@ -149,6 +154,8 @@ export const handleOriginFn = (Cypress: Cypress.Cypress, cy: $Cy) => {
     let queueFinished = false
 
     reset(state)
+    cy.state('originLogGroupLevel', state?.originLogGroupLevel)
+    cy.state('originLogGroupId', state?.originLogGroupId)
 
     // Set the counter for log ids
     LogUtils.setCounter(logCounter)
@@ -163,9 +170,15 @@ export const handleOriginFn = (Cypress: Cypress.Cypress, cy: $Cy) => {
       syncEnvToCurrentOrigin(env)
     }
 
+    const clearOriginLogGroupState = () => {
+      cy.state('originLogGroupLevel', undefined)
+      cy.state('originLogGroupId', undefined)
+    }
+
     cy.state('onQueueEnd', () => {
       queueFinished = true
       setRunnableStateToPassed()
+      clearOriginLogGroupState()
       Cypress.specBridgeCommunicator.toPrimary('queue:finished', {
         subject: cy.subject(),
       }, {
@@ -175,6 +188,7 @@ export const handleOriginFn = (Cypress: Cypress.Cypress, cy: $Cy) => {
 
     cy.state('onFail', (err) => {
       setRunnableStateToPassed()
+      clearOriginLogGroupState()
       if (queueFinished) {
         // If the queue is already finished, send this event instead because
         // the primary won't be listening for 'queue:finished' anymore
@@ -228,12 +242,14 @@ export const handleOriginFn = (Cypress: Cypress.Cypress, cy: $Cy) => {
         if (!hasCommands) {
           queueFinished = true
           setRunnableStateToPassed()
+          clearOriginLogGroupState()
 
           return
         }
       }
     } catch (err) {
       setRunnableStateToPassed()
+      clearOriginLogGroupState()
       Cypress.specBridgeCommunicator.toPrimary('ran:origin:fn', { err }, { syncGlobals: true })
 
       return
