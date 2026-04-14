@@ -1,4 +1,8 @@
+import Debug from 'debug'
+
 import type { DataContext } from './DataContext'
+
+const debug = Debug('cypress:data-context')
 
 export { DocumentNodeBuilder } from './util/DocumentNodeBuilder'
 
@@ -22,10 +26,20 @@ export { globalPubSub } from './globalPubSub'
 let ctx: DataContext | null = null
 
 export async function clearCtx () {
+  try {
+    debug('clearCtx() called; trace: %o', new Error().stack)
+  } catch (e) {
+    // noop
+  }
   if (ctx) {
+    debug('signalling mainProcessWillDisconnect')
     await ctx.lifecycleManager.mainProcessWillDisconnect()
+    debug('destroying data-context')
     await ctx.destroy()
+    debug('data-context destroyed')
     ctx = null
+  } else {
+    debug('no data-context to clear')
   }
 }
 

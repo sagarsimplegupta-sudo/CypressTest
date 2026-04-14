@@ -7,8 +7,9 @@ import Promise from 'bluebird'
 import lockFileModule from 'lockfile'
 import { fs } from './fs'
 import * as env from './env'
-import exit from './exit'
 import pQueue from 'p-queue'
+import { GracefulExit } from './graceful-exit'
+
 const lockFile = Promise.promisifyAll(lockFileModule)
 
 const debugVerbose = debugModule('cypress-verbose:server:util:file')
@@ -18,8 +19,8 @@ const LOCK_TIMEOUT = 2000
 
 function getUid () {
   try {
-    // @ts-expect-error - process.geteuid is defined
-    return process.geteuid()
+    // eslint-disable-next-line no-restricted-properties
+    return process.geteuid?.() ?? 1
   } catch (err) {
     // process.geteuid() can fail, return a constant
     // @see https://github.com/cypress-io/cypress/issues/17415
@@ -56,9 +57,9 @@ export class File {
     this.path = options.path
     this.initialize()
 
-    exit.ensure(() => {
+    GracefulExit.addStep(async () => {
       return lockFile.unlockSync(this._lockFilePath)
-    })
+    }, 'unlock lockfile')
   }
 
   initialize () {
