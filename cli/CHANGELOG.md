@@ -58,6 +58,7 @@ _Released Mar 24, 2026_
 **Bugfixes:**
 
 - Fixed an issue where Cypress may hang when running component tests and a connection to the dev server can no longer be made. Addressed in [#33469](https://github.com/cypress-io/cypress/pull/33469)
+- Fixed an issue where `cy.wait('@alias')` could time out when an aliased intercepted request was cancelled by the browser before the response completed, including during navigation such as `cy.visit()`. Fixes [#19326](https://github.com/cypress-io/cypress/issues/19326).
 
 **Misc:**
 
